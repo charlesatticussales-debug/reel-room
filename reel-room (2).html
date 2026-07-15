@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Reel Room — watch together</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --floor:#0b0a10;
+    --velvet:#5c0f1c;
+    --velvet-dark:#340810;
+    --gold:#e8b34c;
+    --gold-dim:#8a6a2c;
+    --screen-glow:#dfe8ff;
+    --seat:#171420;
+    --seat-hi:#231d2e;
+    --ink:#f3ecdf;
+    --ink-dim:#a89e94;
+  }
+  *{box-sizing:border-box;}
+  html,body{
+    margin:0; padding:0; height:100%;
+    background:var(--floor);
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    overflow-x:hidden;
+  }
+  .marquee-font{ font-family:'Bebas Neue', sans-serif; letter-spacing:.06em; }
+
+  /* ---------- LOBBY ---------- */
+  #lobby{
+    min-height:100dvh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    padding:32px 20px 60px;
+    position:relative;
+    text-align:center;
+    background:
+      radial-gradient(ellipse 120% 60% at 50% 0%, rgba(232,179,76,.10), transparent 60%),
+      radial-gradient(ellipse 80% 50% at 50% 100%, rgba(92,15,28,.35), transparent 60%),
+      var(--floor);
+  }
+  .bulbs{
+    display:flex; gap:10px; margin-bottom:6px; flex-wrap:wrap; justify-content:center; max-width:520px;
+  }
+  .bulbs span{
+    width:8px;height:8px;border-radius:50%;
+    background:var(--gold);
+    box-shadow:0 0 8px 2px var(--gold);
+    animation:flicker 1.6s infinite ease-in-out;
+  }
+  .bulbs span:nth-child(odd){animation-delay:.3s;}
+  .bulbs span:nth-child(3n){animation-delay:.7s;}
+  @keyframes flicker{
+    0%,100%{opacity:1;}
+    50%{opacity:.35;}
+  }
+  h1.marquee-font{
+    font-size:clamp(48px,9vw,88px);
+    margin:6px 0 0;
+    color:var(--gold);
+    text-shadow:0 0 22px rgba(232,179,76,.45);
+    line-height:.95;
+  }
+  .tagline{
+    color:var(--ink-dim);
+    font-size:15px;
+    margin:10px 0 34px;
+    max-width:420px;
+  }
+  .ticket{
+    width:100%;
+    max-width:440px;
+    background:linear-gradient(180deg, var(--seat-hi), var(--seat));
+    border:1px solid rgba(232,179,76,.25);
+    border-radius:14px;
+    padding:26px 24px 24px;
+    position:relative;
+    box-shadow:0 20px 60px rgba(0,0,0,.5);
+  }
+  .ticket::before, .ticket::after{
+    content:"";
+    position:absolute;
+    width:22px;height:22px;
+    background:var(--floor);
+    border-radius:50%;
+    top:50%; transform:translateY(-50%);
+  }
+  .ticket::before{ left:-11px; }
+  .ticket::after{ right:-11px; }
+  .ticket label{
+    display:block;
+    text-align:left;
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:.12em;
+    color:var(--gold-dim);
+    margin-bottom:8px;
+    font-weight:600;
+  }
+  .ticket input{
+    width:100%;
+    padding:13px 14px;
+    border-radius:8px;
+    border:1px solid rgba(255,255,255,.12);
+    background:rgba(0,0,0,.35);
+    color:var(--ink);
+    font-size:15px;
+    outline:none;
+  }
+  .ticket input:focus{ border-color:var(--gold); }
+  .ticket button{
+    width:100%;
+    margin-top:16px;
+    padding:14px;
+    border:none;
+    border-radius:8px;
+    background:var(--gold);
+    color:#221703;
+    font-weight:700;
+    font-size:15px;
+    cursor:pointer;
+    letter-spacing:.02em;
+    transition:transform .15s ease, box-shadow .15s ease;
+  }
+  .ticket button:hover{ transform:translateY(-1px); box-shadow:0 8px 20px rgba(232,179,76,.35); }
+  .ticket button:active{ transform:translateY(0); }
+  #lobbyError{
+    color:#ff8f8f;
+    font-size:13px;
+    margin-top:10px;
+    min-height:16px;
+  }
+  .howitworks{
+    margin-top:34px;
+    max-width:440px;
+    color:var(--ink-dim);
+    font-size:12.5px;
+    line-height:1.7;
+    border-top:1px solid rgba(255,255,255,.08);
+    padding-top:16px;
+  }
+  .howitworks b{ color:var(--ink); }
+
+  /* ---------- THEATRE ---------- */
+  #theatre{
+    display:none;
+    min-height:100dvh;
+    position:relative;
+    background:var(--floor);
+    overflow:hidden;
+    padding-bottom:4px;
+  }
+  .house-glow{
+    position:absolute; inset:0;
+    background:
+      radial-gradient(ellipse 70% 45% at 50% 30%, rgba(223,232,255,.06), transparent 60%);
+    pointer-events:none;
+  }
+  .curtain{
+    position:absolute; top:0; bottom:38%;
+    width:9%;
+    min-width:60px;
+    background:
+      repeating-linear-gradient(90deg, var(--velvet) 0 10px, var(--velvet-dark) 10px 20px);
+    box-shadow: 0 0 40px rgba(0,0,0,.6) inset;
+    z-index:3;
+  }
+  .curtain.left{ left:0; border-radius:0 0 40px 0; }
+  .curtain.right{ right:0; border-radius:0 0 0 40px; }
+  .curtain-top{
+    position:absolute; top:0; left:0; right:0; height:7%;
+    background:repeating-linear-gradient(90deg, var(--velvet) 0 14px, var(--velvet-dark) 14px 28px);
+    z-index:3;
+    box-shadow:0 6px 20px rgba(0,0,0,.5);
+  }
+
+  .screen-wrap{
+    position:relative;
+    z-index:1;
+    padding-top:9%;
+    display:flex;
+    justify-content:center;
+  }
+  .screen-frame{
+    width:82%;
+    max-width:980px;
+    aspect-ratio:16/9;
+    background:#000;
+    border-radius:4px;
+    box-shadow:
+      0 0 0 6px #060608,
+      0 0 60px 12px rgba(223,232,255,.20),
+      0 30px 80px rgba(0,0,0,.7);
+    position:relative;
+    overflow:hidden;
+  }
+  #player{ position:absolute; inset:0; width:100%; height:100%; }
+
+  .overlay-panel{
+    position:absolute; inset:0;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    background:rgba(4,4,8,.88);
+    text-align:center; gap:10px; padding:20px;
+  }
+  .overlay-panel h2{ margin:0; font-family:'Bebas Neue'; letter-spacing:.05em; font-size:34px; color:var(--gold); }
+  .overlay-panel p{ margin:0; color:var(--ink-dim); font-size:13.5px; max-width:320px; }
+  .countdown-num{ font-size:56px; font-family:'Bebas Neue'; color:var(--ink); }
+
+  /* seats — perspective rows */
+  .seats{
+    position:relative;
+    z-index:2;
+    margin-top:-4%;
+    height:38vh;
+    min-height:170px;
+    display:flex;
+    flex-direction:column;
+    justify-content:flex-end;
+    gap:0;
+  }
+  .seat-row{
+    display:flex;
+    justify-content:center;
+    gap:6px;
+    margin:0 auto;
+  }
+  .seat{
+    background:linear-gradient(180deg, var(--seat-hi), var(--seat));
+    border-radius:5px 5px 2px 2px;
+    box-shadow:0 2px 0 rgba(0,0,0,.5) inset, 0 3px 4px rgba(0,0,0,.4);
+  }
+
+  .hud{
+    position:relative; z-index:4;
+    display:flex; align-items:center; justify-content:center; gap:10px;
+    flex-wrap:wrap;
+    padding:14px 16px 22px;
+  }
+  .hud .pill{
+    background:rgba(255,255,255,.06);
+    border:1px solid rgba(255,255,255,.1);
+    color:var(--ink-dim);
+    padding:9px 14px;
+    border-radius:999px;
+    font-size:12.5px;
+    display:flex; align-items:center; gap:7px;
+    cursor:pointer;
+    user-select:none;
+    transition:background .15s ease;
+  }
+  .hud .pill:hover{ background:rgba(255,255,255,.11); color:var(--ink); }
+  .hud .pill.primary{
+    background:var(--gold); color:#221703; border-color:transparent; font-weight:700;
+  }
+  .hud .pill.primary:hover{ background:#f2c568; }
+  #toast{
+    position:fixed; bottom:20px; left:50%; transform:translateX(-50%);
+    background:#1c1826; color:var(--ink); padding:10px 18px;
+    border-radius:8px; font-size:13px; border:1px solid rgba(232,179,76,.3);
+    opacity:0; pointer-events:none; transition:opacity .25s ease;
+    z-index:50;
+  }
+  #toast.show{ opacity:1; }
+
+  @media (max-width:640px){
+    .curtain{ width:6%; min-width:30px; }
+    .seats{ height:26vh; min-height:110px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= LOBBY ================= -->
+<div id="lobby">
+  <div class="bulbs">
+    <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+  </div>
+  <h1 class="marquee-font">THE REEL ROOM</h1>
+  <p class="tagline">Drop in a YouTube link, invite your friends, and watch it together on the big screen — same seats, same showtime.</p>
+
+  <div class="ticket">
+    <label for="ytUrl">YouTube link</label>
+    <input id="ytUrl" type="text" placeholder="https://youtube.com/watch?v=..." autocomplete="off">
+    <button id="startBtn">Roll the film</button>
+    <div id="lobbyError"></div>
+  </div>
+
+  <div class="howitworks">
+    <b>How it works:</b> when you hit "Roll the film," we build a private showtime link and a
+    shared room. Send that link to your friends — whenever each of you opens it, the film seeks
+    to the correct moment automatically. Anyone in the room can hit "Pause for everyone" or
+    "Play for everyone," and it pauses or resumes the film for the whole group within a couple
+    of seconds — like one person holding the remote for the whole row.
+  </div>
+</div>
+
+<!-- ================= THEATRE ================= -->
+<div id="theatre">
+  <div class="house-glow"></div>
+  <div class="curtain-top"></div>
+  <div class="curtain left"></div>
+  <div class="curtain right"></div>
+
+  <div class="screen-wrap">
+    <div class="screen-frame">
+      <div id="player"></div>
+      <div id="overlay" class="overlay-panel">
+        <h2 class="marquee-font">Getting seated…</h2>
+        <p>Loading the reel.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="seats" id="seats"></div>
+
+  <div class="hud">
+    <div class="pill primary" id="playPauseBtn">⏸️ Pause for everyone</div>
+    <div class="pill" id="copyLinkBtn">🎟️ Copy invite link</div>
+    <div class="pill" id="resyncBtn">🔄 Re-sync</div>
+    <div class="pill" id="reconnectBtn">🔌 Reconnect</div>
+    <div class="pill" id="muteBtn">🔊 Mute</div>
+    <div class="pill" id="newFilmBtn">🎬 New film</div>
+  </div>
+  <div id="roomStatus" style="text-align:center; font-size:11.5px; color:var(--ink-dim); padding:0 20px 14px; max-width:520px; margin:0 auto;"></div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+  // ---------- helpers ----------
+  function extractVideoId(input){
+    input = input.trim();
+    const patterns = [
+      /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/shorts\/)([A-Za-z0-9_-]{11})/,
+      /^([A-Za-z0-9_-]{11})$/
+    ];
+    for(const p of patterns){
+      const m = input.match(p);
+      if(m) return m[1];
+    }
+    return null;
+  }
+
+  function showToast(msg){
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(showToast._tm);
+    showToast._tm = setTimeout(()=> t.classList.remove('show'), 2400);
+  }
+
+  function buildSeats(){
+    const rows = [5,7,9,11,13];
+    const container = document.getElementById('seats');
+    container.innerHTML = '';
+    rows.forEach((count, i)=>{
+      const row = document.createElement('div');
+      row.className = 'seat-row';
+      const scale = 0.6 + (i/(rows.length-1))*0.9;
+      const w = 22*scale, h = 26*scale, gap = 6*scale;
+      row.style.gap = gap+'px';
+      row.style.marginBottom = (4*scale)+'px';
+      for(let s=0;s<count;s++){
+        const seat = document.createElement('div');
+        seat.className = 'seat';
+        seat.style.width = w+'px';
+        seat.style.height = h+'px';
+        row.appendChild(seat);
+      }
+      container.appendChild(row);
+    });
+  }
+
+  // ---------- state ----------
+  let player = null;
+  let videoId = null;
+  let startEpoch = null; // seconds since epoch when video time = 0
+  let ytApiReady = false;
+  let pendingLoad = false;
+  let room = null;            // { backend, id } — shared room descriptor (null = no live shared controls)
+  let lastAppliedAt = 0;      // updatedAt of last shared state we applied
+  let applyingRemote = false; // guard to avoid feedback loop while we programmatically seek
+  let pollTimer = null;
+
+  function paramsFromUrl(){
+    const p = new URLSearchParams(window.location.search);
+    const v = p.get('v');
+    const t = p.get('t');
+    const rb = p.get('rb');
+    const rid = p.get('rid');
+    if(v && t) return { v, t: parseFloat(t), room: (rb && rid) ? { backend: rb, id: rid } : null };
+    return null;
+  }
+
+  // ---------- shared room state ----------
+  // We try a couple of free, anonymous, CORS-friendly JSON stores in order, since any
+  // single third-party service can be down, rate-limited, or blocked in a given browser.
+  const BACKENDS = [
+    {
+      name: 'jsonstorage',
+      create: async (initial)=>{
+        const res = await fetch('https://api.jsonstorage.net/v1/json', {
+          method:'POST',
+          headers:{ 'Content-Type':'application/json' },
+          body: JSON.stringify(initial)
+        });
+        if(!res.ok) throw new Error('jsonstorage create ' + res.status);
+        const data = await res.json();
+        if(!data.uri) throw new Error('jsonstorage: no uri returned');
+        return data.uri; // full URL, used directly as id
+      },
+      get: async (id)=>{
+        const res = await fetch(id, { cache:'no-store' });
+        if(!res.ok) throw new Error('jsonstorage get ' + res.status);
+        return res.json();
+      },
+      set: async (id, state)=>{
+        const res = await fetch(id, {
+          method:'PUT',
+          headers:{ 'Content-Type':'application/json' },
+          body: JSON.stringify(state)
+        });
+        if(!res.ok) throw new Error('jsonstorage set ' + res.status);
+      }
+    },
+    {
+      name: 'kvdb',
+      create: async (initial)=>{
+        const res = await fetch('https://kvdb.io/', { method:'POST' });
+        if(!res.ok) throw new Error('kvdb create ' + res.status);
+        const bucket = (await res.text()).trim();
+        if(!bucket) throw new Error('kvdb: no bucket returned');
+        await fetch(`https://kvdb.io/${bucket}/state`, { method:'POST', body: JSON.stringify(initial) });
+        return bucket;
+      },
+      get: async (id)=>{
+        const res = await fetch(`https://kvdb.io/${id}/state`, { cache:'no-store' });
+        if(!res.ok) throw new Error('kvdb get ' + res.status);
+        return JSON.parse(await res.text());
+      },
+      set: async (id, state)=>{
+        const res = await fetch(`https://kvdb.io/${id}/state`, { method:'POST', body: JSON.stringify(state) });
+        if(!res.ok) throw new Error('kvdb set ' + res.status);
+      }
+    }
+  ];
+
+  function getBackend(name){ return BACKENDS.find(b=>b.name===name); }
+
+  // try each backend in turn, return { backend, id } of the first that works
+  async function createRoom(initialState){
+    for(const b of BACKENDS){
+      try{
+        const id = await b.create(initialState);
+        console.log('[reel-room] room created via', b.name);
+        return { backend: b.name, id };
+      }catch(e){
+        console.warn('[reel-room] backend failed:', b.name, e.message);
+      }
+    }
+    return null;
+  }
+
+  async function kvSetState(rm, state){
+    if(!rm) return false;
+    try{
+      await getBackend(rm.backend).set(rm.id, state);
+      return true;
+    }catch(e){
+      console.warn('[reel-room] set failed:', e.message);
+      return false;
+    }
+  }
+
+  async function kvGetState(rm){
+    if(!rm) return null;
+    try{
+      return await getBackend(rm.backend).get(rm.id);
+    }catch(e){
+      console.warn('[reel-room] get failed:', e.message);
+      return null;
+    }
+  }
+
+  function setRoomStatus(msg){
+    const el = document.getElementById('roomStatus');
+    if(el) el.textContent = msg;
+  }
+
+  // push our current playback (play or pause) as the new shared state
+  async function pushSharedState(isPlaying){
+    if(!room || !player) return;
+    const state = {
+      playing: isPlaying,
+      time: player.getCurrentTime ? player.getCurrentTime() : 0,
+      updatedAt: Date.now()/1000
+    };
+    lastAppliedAt = state.updatedAt;
+    const ok = await kvSetState(room, state);
+    if(!ok) setRoomStatus('⚠️ Lost the connection to the room — hit "Reconnect" to try again.');
+  }
+
+  // apply a shared state we fetched from the room to our local player
+  function applyRemoteState(state){
+    if(!state || !player) return;
+    if(state.updatedAt <= lastAppliedAt) return; // nothing new
+    lastAppliedAt = state.updatedAt;
+    const expected = state.playing
+      ? state.time + Math.max(0, Date.now()/1000 - state.updatedAt)
+      : state.time;
+    applyingRemote = true;
+    const current = player.getCurrentTime ? player.getCurrentTime() : 0;
+    if(Math.abs(current - expected) > 1.25){
+      player.seekTo(expected, true);
+    }
+    if(state.playing) player.playVideo(); else player.pauseVideo();
+    updatePlayPauseBtn(state.playing);
+    setTimeout(()=>{ applyingRemote = false; }, 400);
+  }
+
+  function updatePlayPauseBtn(isPlaying){
+    const btn = document.getElementById('playPauseBtn');
+    if(!btn) return;
+    btn.textContent = isPlaying ? '⏸️ Pause for everyone' : '▶️ Play for everyone';
+  }
+
+  async function reconnectRoom(){
+    setRoomStatus('Reconnecting…');
+    if(room){
+      // we already have a room reference — just check if it's reachable again
+      const state = await kvGetState(room);
+      if(state){
+        lastAppliedAt = 0;
+        applyRemoteState(state);
+        setRoomStatus('Live shared pause/play is on for this room.');
+        startPolling();
+        showToast('Reconnected to the room.');
+        return;
+      }
+      setRoomStatus("Still can't reach the room service. Shared controls are off — the video itself still works fine.");
+      showToast("Couldn't reconnect.");
+      return;
+    }
+    // no room existed yet at all — try to create a fresh one (host-side retry)
+    const elapsed = player && player.getCurrentTime ? player.getCurrentTime() : 0;
+    const initial = { playing: true, time: elapsed, updatedAt: Date.now()/1000 };
+    const created = await createRoom(initial);
+    if(created){
+      room = created;
+      lastAppliedAt = initial.updatedAt;
+      startPolling();
+      setRoomStatus('Live shared pause/play is on for this room.');
+      const shareUrl = buildShareUrl(videoId, startEpoch, room);
+      copyText(shareUrl).then(ok=>{
+        showToast(ok ? 'Connected! A fresh invite link (with shared controls) was copied.' : 'Connected! Copy the invite link again to include shared controls.');
+      });
+    } else {
+      setRoomStatus("Couldn't reach any room service right now. Shared controls are off — the video itself still works fine.");
+      showToast("Couldn't connect to a room service.");
+    }
+  }
+
+  function startPolling(){
+    if(!room) return;
+    if(pollTimer) clearInterval(pollTimer);
+    pollTimer = setInterval(async ()=>{
+      const state = await kvGetState(room);
+      if(state) applyRemoteState(state);
+    }, 2000);
+  }
+
+  function goToTheatre(){
+    document.getElementById('lobby').style.display = 'none';
+    document.getElementById('theatre').style.display = 'block';
+    buildSeats();
+  }
+
+  function setOverlay(html, showBox=true){
+    const ov = document.getElementById('overlay');
+    ov.style.display = showBox ? 'flex' : 'none';
+    ov.innerHTML = html;
+  }
+
+  function startCountdownThenSync(){
+    const tick = ()=>{
+      const now = Date.now()/1000;
+      const diff = startEpoch - now;
+      if(diff > 0.4){
+        setOverlay(`
+          <h2 class="marquee-font">Now showing in</h2>
+          <div class="countdown-num">${Math.ceil(diff)}</div>
+          <p>Grab your seat — the reel starts automatically for everyone with this link.</p>
+        `);
+        requestAnimationFrame(()=> setTimeout(tick, 200));
+      } else {
+        syncToShowtime();
+      }
+    };
+    tick();
+  }
+
+  async function syncToShowtime(){
+    if(!player || typeof player.seekTo !== 'function') return;
+    const elapsed = Math.max(0, Date.now()/1000 - startEpoch);
+    player.seekTo(elapsed, true);
+    player.playVideo();
+    updatePlayPauseBtn(true);
+    setOverlay('', false);
+
+    if(room){
+      // see if the room already has a state (e.g. host paused before we joined)
+      const existing = await kvGetState(room);
+      if(existing){
+        applyRemoteState(existing);
+      } else {
+        lastAppliedAt = Date.now()/1000;
+        await kvSetState(room, { playing:true, time: elapsed, updatedAt: lastAppliedAt });
+      }
+      startPolling();
+    }
+  }
+
+  function onYouTubeIframeAPIReady(){
+    ytApiReady = true;
+    if(pendingLoad) createPlayer();
+  }
+  window.onYouTubeIframeAPIReady = onYouTubeIframeAPIReady;
+
+  function createPlayer(){
+    if(!ytApiReady){ pendingLoad = true; return; }
+    setOverlay(`<h2 class="marquee-font">Getting seated…</h2><p>Loading the reel.</p>`);
+    player = new YT.Player('player', {
+      videoId: videoId,
+      playerVars: {
+        autoplay: 0,
+        rel: 0,
+        modestbranding: 1,
+        playsinline: 1
+      },
+      events: {
+        onReady: ()=>{ startCountdownThenSync(); },
+        onStateChange: (e)=>{
+          if(applyingRemote) return; // this change came from a remote sync, don't re-broadcast it
+          if(e.data === YT.PlayerState.PLAYING){
+            updatePlayPauseBtn(true);
+            if(room) pushSharedState(true);
+          } else if(e.data === YT.PlayerState.PAUSED){
+            updatePlayPauseBtn(false);
+            if(room) pushSharedState(false);
+          }
+        },
+        onError: ()=>{
+          setOverlay(`<h2 class="marquee-font">Reel jammed</h2><p>That link couldn't load. Double-check the YouTube video and try "New film."</p>`);
+        }
+      }
+    });
+  }
+
+  function loadYTApiScript(){
+    if(window.YT && window.YT.Player){ ytApiReady = true; createPlayer(); return; }
+    const tag = document.createElement('script');
+    tag.src = 'https://www.youtube.com/iframe_api';
+    document.head.appendChild(tag);
+  }
+
+  function launch(vId, epoch, roomRef){
+    videoId = vId;
+    startEpoch = epoch;
+    room = roomRef || null;
+    if(room){
+      setRoomStatus('Live shared pause/play is on for this room.');
+    } else if(location.protocol === 'file:'){
+      setRoomStatus("Playing solo — this page was opened as a local file, so browsers block the shared-room connection. Host it online (e.g. Netlify Drop or GitHub Pages) to enable live pause/play.");
+    } else {
+      setRoomStatus('Playing solo — no shared controls (couldn\'t reach any room service). Try "Reconnect" below.');
+    }
+    goToTheatre();
+    loadYTApiScript();
+    createPlayer();
+  }
+
+  function buildShareUrl(vId, epoch, roomRef){
+    const url = new URL(window.location.href);
+    url.search = '';
+    url.searchParams.set('v', vId);
+    url.searchParams.set('t', epoch.toFixed(2));
+    if(roomRef){
+      url.searchParams.set('rb', roomRef.backend);
+      url.searchParams.set('rid', roomRef.id);
+    }
+    return url.toString();
+  }
+
+  async function copyText(text){
+    try{
+      await navigator.clipboard.writeText(text);
+      return true;
+    }catch(e){
+      window.prompt('Copy this invite link:', text);
+      return false;
+    }
+  }
+
+  // ---------- lobby wiring ----------
+  document.getElementById('startBtn').addEventListener('click', async ()=>{
+    const raw = document.getElementById('ytUrl').value;
+    const vId = extractVideoId(raw);
+    const errEl = document.getElementById('lobbyError');
+    if(!vId){
+      errEl.textContent = "Couldn't find a valid YouTube video in that link.";
+      return;
+    }
+    errEl.textContent = '';
+    const btn = document.getElementById('startBtn');
+    btn.textContent = 'Setting up the room…';
+    btn.disabled = true;
+
+    const epoch = Date.now()/1000 + 8; // 8s buffer so friends can join the link
+    const createdRoom = location.protocol === 'file:'
+      ? null // fetches from file:// pages are blocked by most browsers regardless of the backend
+      : await createRoom({ playing:true, time:0, updatedAt: epoch });
+    const shareUrl = buildShareUrl(vId, epoch, createdRoom);
+    launch(vId, epoch, createdRoom);
+    copyText(shareUrl).then(ok=>{
+      showToast(ok ? 'Invite link copied — send it to your friends!' : 'Invite link ready in the popup.');
+    });
+  });
+
+  document.getElementById('ytUrl').addEventListener('keydown', (e)=>{
+    if(e.key === 'Enter') document.getElementById('startBtn').click();
+  });
+
+  // ---------- theatre HUD wiring ----------
+  document.getElementById('copyLinkBtn').addEventListener('click', ()=>{
+    if(!videoId || !startEpoch) return;
+    copyText(buildShareUrl(videoId, startEpoch, room)).then(ok=>{
+      showToast(ok ? 'Invite link copied!' : 'Invite link ready in the popup.');
+    });
+  });
+
+  document.getElementById('resyncBtn').addEventListener('click', async ()=>{
+    if(!player) return;
+    if(room){
+      const state = await kvGetState(room);
+      if(state){ lastAppliedAt = 0; applyRemoteState(state); }
+      showToast('Synced to the room.');
+    } else {
+      syncToShowtime();
+      showToast('Synced back to showtime.');
+    }
+  });
+
+  document.getElementById('reconnectBtn').addEventListener('click', ()=>{
+    reconnectRoom();
+  });
+
+  document.getElementById('playPauseBtn').addEventListener('click', async (e)=>{
+    if(!player) return;
+    const currentlyPlaying = player.getPlayerState && player.getPlayerState() === 1;
+    const goingTo = !currentlyPlaying;
+    applyingRemote = true;
+    if(goingTo) player.playVideo(); else player.pauseVideo();
+    updatePlayPauseBtn(goingTo);
+    setTimeout(()=>{ applyingRemote = false; }, 300);
+    if(room){
+      await pushSharedState(goingTo);
+      showToast(goingTo ? 'Playing for everyone…' : 'Paused for everyone.');
+    } else {
+      showToast(goingTo ? 'Playing (solo).' : 'Paused (solo).');
+    }
+  });
+
+  document.getElementById('muteBtn').addEventListener('click', (e)=>{
+    if(!player) return;
+    if(player.isMuted && player.isMuted()){
+      player.unMute();
+      e.target.textContent = '🔊 Mute';
+    } else {
+      player.mute();
+      e.target.textContent = '🔇 Unmute';
+    }
+  });
+
+  document.getElementById('newFilmBtn').addEventListener('click', ()=>{
+    window.location.href = window.location.pathname;
+  });
+
+  // ---------- boot ----------
+  (function boot(){
+    const fromUrl = paramsFromUrl();
+    if(fromUrl){
+      launch(fromUrl.v, fromUrl.t, fromUrl.room);
+    }
+  })();
+</script>
+</body>
+</html>
